@@ -1,0 +1,314 @@
+{
+  "info": {
+    "name": "Nuclear Leak Detection System - API Tests",
+    "description": "Complete API test collection for proof of concept",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Login - Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@nuclear.com\",\n  \"password\": \"secure123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": ["{{base_url}}"],
+              "path": ["login"]
+            },
+            "description": "Login with admin credentials"
+          },
+          "response": []
+        },
+        {
+          "name": "Login - Operator",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"operator@nuclear.com\",\n  \"password\": \"operator123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": ["{{base_url}}"],
+              "path": ["login"]
+            },
+            "description": "Login with operator credentials"
+          },
+          "response": []
+        },
+        {
+          "name": "Login - Engineer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"engineer@nuclear.com\",\n  \"password\": \"engineer123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": ["{{base_url}}"],
+              "path": ["login"]
+            },
+            "description": "Login with engineer credentials"
+          },
+          "response": []
+        },
+        {
+          "name": "Get User Info",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/user-info",
+              "host": ["{{base_url}}"],
+              "path": ["api", "user-info"]
+            },
+            "description": "Get current logged-in user information"
+          },
+          "response": []
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": ["{{base_url}}"],
+              "path": ["logout"]
+            },
+            "description": "Logout current user"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Monitoring & Alerts",
+      "item": [
+        {
+          "name": "Get Current Alerts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/alerts",
+              "host": ["{{base_url}}"],
+              "path": ["api", "alerts"]
+            },
+            "description": "Get current system alerts and sensor data"
+          },
+          "response": []
+        },
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/health",
+              "host": ["{{base_url}}"],
+              "path": ["api", "health"]
+            },
+            "description": "Check API health and model status"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Leak Detection - Single",
+      "item": [
+        {
+          "name": "Predict - Normal Conditions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"temperature\": 200,\n  \"pressure\": 50,\n  \"radiation\": 100,\n  \"flow_rate\": 60,\n  \"vibration\": 5\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/predict/single",
+              "host": ["{{base_url}}"],
+              "path": ["api", "predict", "single"]
+            },
+            "description": "Predict leak probability for normal sensor conditions"
+          },
+          "response": []
+        },
+        {
+          "name": "Predict - Medium Risk",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"temperature\": 260,\n  \"pressure\": 65,\n  \"radiation\": 200,\n  \"flow_rate\": 35,\n  \"vibration\": 12\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/predict/single",
+              "host": ["{{base_url}}"],
+              "path": ["api", "predict", "single"]
+            },
+            "description": "Predict leak probability for medium risk conditions"
+          },
+          "response": []
+        },
+        {
+          "name": "Predict - Critical Conditions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"temperature\": 320,\n  \"pressure\": 85,\n  \"radiation\": 550,\n  \"flow_rate\": 10,\n  \"vibration\": 20\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/predict/single",
+              "host": ["{{base_url}}"],
+              "path": ["api", "predict", "single"]
+            },
+            "description": "Predict leak probability for critical conditions"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Leak Detection - Batch",
+      "item": [
+        {
+          "name": "Batch Prediction - Multiple Scenarios",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"temperature\": 200,\n    \"pressure\": 50,\n    \"radiation\": 100,\n    \"flow_rate\": 60,\n    \"vibration\": 5\n  },\n  {\n    \"temperature\": 260,\n    \"pressure\": 65,\n    \"radiation\": 200,\n    \"flow_rate\": 35,\n    \"vibration\": 12\n  },\n  {\n    \"temperature\": 320,\n    \"pressure\": 85,\n    \"radiation\": 550,\n    \"flow_rate\": 10,\n    \"vibration\": 20\n  }\n]"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/predict",
+              "host": ["{{base_url}}"],
+              "path": ["api", "predict"]
+            },
+            "description": "Batch prediction for multiple sensor readings"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Visualization Charts",
+      "item": [
+        {
+          "name": "Sensor Trends Chart",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/charts/sensor-trends",
+              "host": ["{{base_url}}"],
+              "path": ["api", "charts", "sensor-trends"]
+            },
+            "description": "Get sensor trends visualization data"
+          },
+          "response": []
+        },
+        {
+          "name": "Correlation Matrix",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/charts/correlation-matrix",
+              "host": ["{{base_url}}"],
+              "path": ["api", "charts", "correlation-matrix"]
+            },
+            "description": "Get sensor correlation heatmap"
+          },
+          "response": []
+        },
+        {
+          "name": "Risk Distribution",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/charts/risk-distribution",
+              "host": ["{{base_url}}"],
+              "path": ["api", "charts", "risk-distribution"]
+            },
+            "description": "Get risk level distribution pie chart"
+          },
+          "response": []
+        },
+        {
+          "name": "Leak Prediction Chart",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/charts/leak-prediction",
+              "host": ["{{base_url}}"],
+              "path": ["api", "charts", "leak-prediction"]
+            },
+            "description": "Get leak prediction analysis chart"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:5000",
+      "type": "string"
+    }
+  ]
+}

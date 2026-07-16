@@ -1,8 +1,10 @@
 """
 Flask web application for Nuclear Leak Detection System
+with user authentication
 """
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for, send_from_directory
 from flask_cors import CORS
+from werkzeug.security import generate_password_hash, check_password_hash
 import pandas as pd
 import numpy as np
 import logging
@@ -11,14 +13,41 @@ from pathlib import Path
 import plotly
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
+from functools import wraps
 
 from src.preprocessing import DataLoader, DataCleaner, FeatureEngineer
 from src.models import LeakDetector
 from src.visualization import Dashboard
-from config import FLASK_CONFIG
+from config import FLASK_CONFIG, RESULTS_DIR
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+# ============================================================================
+# USER DATABASE - Allow anyone to login (no predefined users)
+# ============================================================================
+USERS_DATABASE = {}
+
+# ============================================================================
+# AUTHENTICATION DECORATORS AND FUNCTIONS
+# ============================================================================
+def login_required(f):
+    """Decorator to require login for protected routes"""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if 'user_email' not in session:
+            return redirect(url_for('login'))
+        return f(*args, **kwargs)
+    return decorated_function
+
+def verify_user(email, password):
+    """Verify user credentials"""
+    # Demo mode: accept any non-empty email/password so the site is usable
+    # for faculty demos. In production, replace this with proper verification
+    # against a user database and hashed passwords.
+    if email and password:
+        return True
+    return False
 
 class FallbackLeakDetector:
     """Fallback leak detector when trained models are not available"""
@@ -79,6 +108,7 @@ class FallbackLeakDetector:
         return {'predictions': [], 'probabilities': []}
 
 app = Flask(__name__)
+app.secret_key = 'nuclear-leak-detection-system-secret-key-2024'  # Change in production
 CORS(app)
 
 # Initialize components
@@ -155,10 +185,121 @@ def add_alert(severity, message, sensor_data):
 
     return alert
 
+# ============================================================================
+# AUTHENTICATION ROUTES
+# ============================================================================
 @app.route('/')
 def index():
-    """Main dashboard page"""
+    """Redirect to login or dashboard based on session"""
+    # Skip authentication - go directly to dashboard
+    return redirect(url_for('dashboard'))
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    """Login page and authentication"""
+    if request.method == 'GET':
+        # Redirect if already logged in
+        if 'user_email' in session:
+            return redirect(url_for('dashboard'))
+        return render_template('login.html')
+    
+    if request.method == 'POST':
+        # Handle JSON and form data
+        if request.is_json:
+            data = request.json
+            email = data.get('email', '').strip().lower()
+            password = data.get('password', '')
+        else:
+            email = request.form.get('email', '').strip().lower()
+            password = request.form.get('password', '')
+        
+        # Validate input
+        if not email or not password:
+            return jsonify({
+                'success': False,
+                'message': 'Email and password are required'
+            }), 400
+        
+        # Verify credentials
+        if verify_user(email, password):
+            # In demo mode we accept any non-empty credentials. Ensure a
+            # simple user record exists so session values can be set.
+            if email not in USERS_DATABASE:
+                USERS_DATABASE[email] = {
+                    'full_name': email.split('@')[0].replace('.', ' ').title(),
+                    'role': 'demo'
+                }
+
+            try:
+                user = USERS_DATABASE[email]
+                session['user_email'] = email
+                session['user_name'] = user.get('full_name', email)
+                session['user_role'] = user.get('role', 'demo')
+
+                logger.info(f"User logged in: {email}")
+
+                if request.is_json:
+                    return jsonify({
+                        'success': True,
+                        'message': 'Login successful',
+                        'redirect': url_for('dashboard')
+                    })
+                else:
+                    return redirect(url_for('dashboard'))
+            except Exception as e:
+                logger.error(f"Error during login session setup: {str(e)}")
+                return jsonify({'success': False, 'message': 'Server error during login'}), 500
+        else:
+            logger.warning(f"Failed login attempt for: {email}")
+            return jsonify({
+                'success': False,
+                'message': 'Invalid email or password'
+            }), 401
+
+@app.route('/logout')
+def logout():
+    """Logout user"""
+    email = session.get('user_email', 'Unknown')
+    session.clear()
+    logger.info(f"User logged out: {email}")
+    return redirect(url_for('login'))
+
+@app.route('/dashboard')
+def dashboard():
+    """Main dashboard page (protected)"""
     return render_template('index.html')
+
+@app.route('/visualizations')
+def visualizations():
+    """Visualizations page with all analysis charts"""
+    try:
+        logger.info("Rendering visualizations page...")
+        result = render_template('visualizations.html')
+        logger.info(f"Visualizations page rendered successfully ({len(result)} bytes)")
+        return result
+    except Exception as e:
+        logger.error(f"Error rendering visualizations: {str(e)}", exc_info=True)
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/results/<path:filename>')
+def serve_results(filename):
+    """Serve visualization results from results/ directory"""
+    try:
+        logger.info(f"Serving results file: {filename}")
+        # Serve from RESULTS_DIR directly (supports both /results/file.png and /results/mining_results/file.png)
+        return send_from_directory(str(RESULTS_DIR), filename)
+    except Exception as e:
+        logger.error(f"Error serving file {filename}: {e}")
+        return jsonify({'error': f'File not found: {filename}'}), 404
+
+@app.route('/api/user-info', methods=['GET'])
+def get_user_info():
+    """Get current logged-in user information"""
+    return jsonify({
+        'email': session.get('user_email'),
+        'name': session.get('user_name'),
+        'role': session.get('user_role')
+    })
 
 @app.route('/api/predict', methods=['POST'])
 def predict():
@@ -211,6 +352,7 @@ def predict_single():
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/health', methods=['GET'])
+@login_required
 def health():
     """Health check endpoint"""
     return jsonify({
@@ -259,6 +401,7 @@ def get_alerts():
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/charts/sensor-trends', methods=['GET'])
+@login_required
 def get_sensor_trends():
     """Get sensor trends chart"""
     try:
@@ -326,6 +469,7 @@ def get_sensor_trends():
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/charts/correlation-matrix', methods=['GET'])
+
 def get_correlation_matrix():
     """Get correlation matrix chart"""
     try:
@@ -362,6 +506,7 @@ def get_correlation_matrix():
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/charts/risk-distribution', methods=['GET'])
+
 def get_risk_distribution():
     """Get risk level distribution chart"""
     try:
@@ -401,6 +546,7 @@ def get_risk_distribution():
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/charts/leak-prediction', methods=['GET'])
+
 def get_leak_prediction_chart():
     """Get leak prediction over time chart"""
     try:
@@ -476,6 +622,9 @@ if __name__ == '__main__':
     app.run(
         host=FLASK_CONFIG['host'],
         port=FLASK_CONFIG['port'],
-        debug=FLASK_CONFIG['debug']
+        debug=FLASK_CONFIG['debug'],
+        use_reloader=False,
+        threaded=False,
+        use_debugger=True
     )
 

@@ -107,7 +107,8 @@ class AdvancedVisualizer:
             return
         
         plt.figure(figsize=(10, 6))
-        sns.boxplot(data=df, x='risk_level', y='sump_flow', palette={'Normal': 'green', 'High Risk': 'red'})
+        palette = {'Normal': 'green', 'Low Risk': 'yellow', 'Medium Risk': 'orange', 'High Risk': 'red'}
+        sns.boxplot(data=df, x='risk_level', y='sump_flow', palette=palette)
         plt.title('Sump Flow by Risk Level', fontsize=14, fontweight='bold')
         plt.xlabel('Risk Level')
         plt.ylabel('Sump Flow (LPM)')

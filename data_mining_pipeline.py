@@ -46,6 +46,20 @@ def load_processed_data():
     df = pd.read_csv(processed_file)
     df['timestamp'] = pd.to_datetime(df['timestamp'])
     
+    # Handle infinite and extreme values
+    numeric_cols = df.select_dtypes(include=[np.number]).columns
+    for col in numeric_cols:
+        # Replace inf with nan
+        df[col] = df[col].replace([np.inf, -np.inf], np.nan)
+        # Fill any remaining nan with median
+        if df[col].isna().any():
+            median_val = df[col].median()
+            df[col] = df[col].fillna(median_val)
+        # Cap extreme values to prevent overflow
+        q99 = df[col].quantile(0.99)
+        q1 = df[col].quantile(0.01)
+        df[col] = df[col].clip(lower=q1, upper=q99)
+    
     logger.info(f"Loaded processed data: {df.shape}")
     return df
 
@@ -73,7 +87,23 @@ def prepare_classification_data(df, task='binary'):
     feature_cols = [col for col in df.select_dtypes(include=[np.number]).columns
                    if col not in ['leak_detected', 'risk_level', 'leak_rate_lpm']]
     
-    X = df[feature_cols].values
+    # Create a copy of features and clean them
+    X_df = df[feature_cols].copy()
+    
+    # Handle infinite and extreme values in features
+    for col in X_df.columns:
+        # Replace inf with nan
+        X_df[col] = X_df[col].replace([np.inf, -np.inf], np.nan)
+        # Fill any remaining nan with median
+        if X_df[col].isna().any():
+            median_val = X_df[col].median()
+            X_df[col] = X_df[col].fillna(median_val)
+        # Cap extreme values to prevent overflow
+        q99 = X_df[col].quantile(0.99)
+        q1 = X_df[col].quantile(0.01)
+        X_df[col] = X_df[col].clip(lower=q1, upper=q99)
+    
+    X = X_df.values
     
     if task == 'binary':
         y = df['leak_detected'].values

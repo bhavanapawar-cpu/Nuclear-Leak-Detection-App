@@ -151,7 +151,6 @@ class DataCleaner:
         logger.info(f"Encoded categorical columns: {categorical_cols.tolist()}")
         self.cleaned_data = df
         return df
-    
     def clean(self, data, steps=None):
         """
         Apply all cleaning steps

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis Visualizations - Nuclear Leak Detector</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .visualizations-container {
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .viz-section {
+            margin-bottom: 40px;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .viz-section h2 {
+            margin-top: 0;
+            color: #333;
+            border-bottom: 3px solid #007bff;
+            padding-bottom: 10px;
+        }
+        
+        .viz-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .viz-item {
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            overflow: hidden;
+            background: white;
+            transition: transform 0.2s, box-shadow 0.2s;
+            min-height: 400px;
+            position: relative;
+        }
+        
+        .viz-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .viz-item img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        
+        .viz-title {
+            padding: 15px;
+            background: #f8f9fa;
+            border-top: 3px solid #007bff;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 350px;
+            background: #f8f9fa;
+            color: #999;
+            font-style: italic;
+        }
+        
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #007bff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        
+        @keyframes spin {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+        
+        .back-btn {
+            display: inline-block;
+            margin-bottom: 20px;
+            padding: 10px 20px;
+            background: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            transition: background 0.2s;
+        }
+        
+        .back-btn:hover {
+            background: #0056b3;
+        }
+        
+        .page-title {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        
+        .status-bar {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            color: #0c5aa0;
+        }
+        
+        .chart-loading {
+            text-align: center;
+            color: #666;
+            padding: 50px 20px;
+            font-size: 14px;
+        }
+        
+        .chart-error {
+            background: #fff3cd;
+            color: #856404;
+            padding: 30px 20px;
+            border-radius: 4px;
+            text-align: center;
+        }
+        
+        .viz-item.missing {
+            background: #f8f9fa;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+    <div class="visualizations-container">
+        <a href="/dashboard" class="back-btn">← Back to Dashboard</a>
+        
+        <h1 class="page-title">📊 Analysis Visualizations</h1>
+        
+        <div class="status-bar" id="status-bar">
+            <strong>✓ Server Running</strong> Charts are being loaded from results/mining_results/
+        </div>
+        
+        <!-- Data Analysis Section -->
+        <div class="viz-section">
+            <h2>Data Analysis & Exploration</h2>
+            <div class="viz-grid">
+                <div class="viz-item" id="chart-correlation">
+                    <div class="viz-title">Correlation Heatmap - Key Sensors</div>
+                    <img src="/results/mining_results/correlation_heatmap_key_sensors.png" alt="Correlation Heatmap" 
+                         onerror="handleImageError(this, 'correlation_heatmap_key_sensors.png')">
+                </div>
+                <div class="viz-item" id="chart-risk-dist">
+                    <div class="viz-title">Risk Level Distribution</div>
+                    <img src="/results/mining_results/risk_level_distribution.png" alt="Risk Distribution" 
+                         onerror="handleImageError(this, 'risk_level_distribution.png')">
+                </div>
+                <div class="viz-item" id="chart-sump">
+                    <div class="viz-title">Sump Flow by Risk Level</div>
+                    <img src="/results/mining_results/sump_flow_by_risk.png" alt="Sump Flow" 
+                         onerror="handleImageError(this, 'sump_flow_by_risk.png')">
+                </div>
+                <div class="viz-item" id="chart-radiation">
+                    <div class="viz-title">Radiation Over Time</div>
+                    <img src="/results/mining_results/radiation_over_time.png" alt="Radiation" 
+                         onerror="handleImageError(this, 'radiation_over_time.png')">
+                </div>
+                <div class="viz-item" id="chart-features">
+                    <div class="viz-title">Key Feature Distributions</div>
+                    <img src="/results/mining_results/key_feature_distributions.png" alt="Feature Distributions" 
+                         onerror="handleImageError(this, 'key_feature_distributions.png')">
+                </div>
+                <div class="viz-item" id="chart-risk-time">
+                    <div class="viz-title">Risk Level Over Time</div>
+                    <img src="/results/mining_results/risk_level_over_time.png" alt="Risk Over Time" 
+                         onerror="handleImageError(this, 'risk_level_over_time.png')">
+                </div>
+            </div>
+        </div>
+        
+        <!-- PCA Analysis Section -->
+        <div class="viz-section">
+            <h2>Principal Component Analysis (PCA)</h2>
+            <div class="viz-grid">
+                <div class="viz-item" id="chart-pca-risk">
+                    <div class="viz-title">PCA Risk Levels (PC1 vs PC2)</div>
+                    <img src="/results/mining_results/pca_risk_levels.png" alt="PCA Risk Levels" 
+                         onerror="handleImageError(this, 'pca_risk_levels.png')">
+                </div>
+                <div class="viz-item" id="chart-pca-var">
+                    <div class="viz-title">PCA Explained Variance</div>
+                    <img src="/results/mining_results/pca_explained_variance.png" alt="PCA Variance" 
+                         onerror="handleImageError(this, 'pca_explained_variance.png')">
+                </div>
+                <div class="viz-item" id="chart-pca-load">
+                    <div class="viz-title">PCA Feature Loadings</div>
+                    <img src="/results/mining_results/pca_feature_loadings.png" alt="PCA Loadings" 
+                         onerror="handleImageError(this, 'pca_feature_loadings.png')">
+                </div>
+                <div class="viz-item" id="chart-pc1">
+                    <div class="viz-title">PC1 Over Time with Events</div>
+                    <img src="/results/mining_results/pc1_over_time.png" alt="PC1 Over Time" 
+                         onerror="handleImageError(this, 'pc1_over_time.png')">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Feature Analysis Section -->
+        <div class="viz-section">
+            <h2>Feature Analysis</h2>
+            <div class="viz-grid">
+                <div class="viz-item" id="chart-importance">
+                    <div class="viz-title">Feature Importance - Random Forest</div>
+                    <img src="/results/mining_results/feature_importance_random_forest.png" alt="Feature Importance" 
+                         onerror="handleImageError(this, 'feature_importance_random_forest.png')">
+                </div>
+                <div class="viz-item" id="chart-corr-leak">
+                    <div class="viz-title">Feature Correlation with Leaks</div>
+                    <img src="/results/mining_results/feature_correlation_with_leaks.png" alt="Feature Correlation" 
+                         onerror="handleImageError(this, 'feature_correlation_with_leaks.png')">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Model Evaluation Section -->
+        <div class="viz-section">
+            <h2>Classification Model Evaluation</h2>
+            <div class="viz-grid">
+                <div class="viz-item" id="chart-confusion">
+                    <div class="viz-title">Confusion Matrix - Random Forest</div>
+                    <img src="/results/mining_results/confusion_matrix_random_forest.png" alt="Confusion Matrix" 
+                         onerror="handleImageError(this, 'confusion_matrix_random_forest.png')">
+                </div>
+                <div class="viz-item" id="chart-roc">
+                    <div class="viz-title">ROC Curve - Decision Tree</div>
+                    <img src="/results/mining_results/roc_curve_decision_tree.png" alt="ROC Curve" 
+                         onerror="handleImageError(this, 'roc_curve_decision_tree.png')">
+                </div>
+                <div class="viz-item" id="chart-accuracy">
+                    <div class="viz-title">Classification Accuracy Comparison</div>
+                    <img src="/results/mining_results/classification_accuracy_comparison.png" alt="Accuracy Comparison" 
+                         onerror="handleImageError(this, 'classification_accuracy_comparison.png')">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Regression Model Evaluation Section -->
+        <div class="viz-section">
+            <h2>Regression Model Evaluation</h2>
+            <div class="viz-grid">
+                <div class="viz-item" id="chart-regression">
+                    <div class="viz-title">Regression R² Comparison</div>
+                    <img src="/results/mining_results/regression_r2_comparison.png" alt="Regression R2" 
+                         onerror="handleImageError(this, 'regression_r2_comparison.png')">
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function handleImageError(imgElement, filename) {
+            console.error('Failed to load image:', filename);
+            imgElement.parentElement.classList.add('missing');
+            imgElement.parentElement.innerHTML = `
+                <div class="chart-error">
+                    <strong>⚠ Chart Not Found</strong><br>
+                    File: ${filename}<br>
+                    <small>Make sure to run: python generate_visualizations_fast.py</small>
+                </div>
+            `;
+        }
+        
+        // Log on page load
+        console.log('Visualizations page loaded');
+        console.log('Expected chart directory: /results/mining_results/');
+    </script>
+</body>
+</html>

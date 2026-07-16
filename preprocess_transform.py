@@ -121,7 +121,7 @@ def repair_missing_data(df, events_df=None):
             
             if gap_length <= 5:
                 # Short gap: forward/backward fill
-                df.loc[start:end, col] = df[col].fillna(method='ffill').fillna(method='bfill')
+                df.loc[start:end, col] = df[col].ffill().bfill()
             elif gap_length <= 30:
                 # Medium gap: interpolation
                 df.loc[start:end, col] = df[col].interpolate(method='linear', limit_direction='both')
@@ -134,7 +134,7 @@ def repair_missing_data(df, events_df=None):
                 df.loc[start:end, col] = df[col].fillna(median_val)
         
         # Final fill for any remaining NaN
-        df[col] = df[col].fillna(method='ffill').fillna(method='bfill')
+        df[col] = df[col].ffill().bfill()
     
     if flagged_cols:
         logger.warning(f"Flagged columns with long gaps: {flagged_cols}")
@@ -409,6 +409,23 @@ def main():
     
     df_final = df[important_features + ['timestamp', 'leak_detected', 'risk_level', 'leak_rate_lpm']].copy()
     df_final = pd.concat([df_final, df_pca[['PC1', 'PC2', 'PC3', 'PC4', 'PC5']]], axis=1)
+    
+    # Handle infinite and very large values in final dataframe
+    logger.info("Handling infinite and extreme values...")
+    numeric_cols = df_final.select_dtypes(include=[np.number]).columns
+    for col in numeric_cols:
+        # Replace inf with nan
+        df_final[col] = df_final[col].replace([np.inf, -np.inf], np.nan)
+        # Fill any remaining nan with median
+        if df_final[col].isna().any():
+            median_val = df_final[col].median()
+            df_final[col] = df_final[col].fillna(median_val)
+        # Cap extreme values to prevent overflow
+        q99 = df_final[col].quantile(0.99)
+        q1 = df_final[col].quantile(0.01)
+        df_final[col] = df_final[col].clip(lower=q1, upper=q99)
+    
+    logger.info("Final data cleaning complete")
     
     # Save processed data
     processed_file = PROCESSED_DATA_DIR / "nuclear_sensors_processed.csv"
